@@ -498,11 +498,12 @@ function renderReglages(){
   danger.querySelector('button').onclick=()=>confirmBox('Tout effacer ?','Toutes les séances seront définitivement supprimées. Exporte avant si besoin.',()=>{D=fill({});save();toast('Données effacées');render()});
   root.appendChild(danger);
 
-  root.appendChild(el(`<div class="card"><h2>Installer sur l’iPhone</h2><div class="muted">Dans Safari : bouton Partager <b>⎙</b> → « Sur l’écran d’accueil ». L’app s’ouvre ensuite en plein écran comme une vraie app.</div><div class="tiny" style="margin-top:8px">FitNote v1 · 1RM estimé avec la formule d’Epley : poids × (1 + reps/30)</div></div>`));
+  root.appendChild(el(`<div class="card"><h2>Installer sur l’iPhone</h2><div class="muted">Dans Safari : bouton Partager <b>⎙</b> → « Sur l’écran d’accueil ». L’app s’ouvre ensuite en plein écran comme une vraie app.</div><div class="tiny" style="margin-top:8px">FitNote v1.3 · 1RM estimé avec la formule d’Epley : poids × (1 + reps/30)</div></div>`));
 }
 
 /* ---------- init ---------- */
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(r=>{r.update();navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload())}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
 render();
 })();
 </script>
