@@ -119,21 +119,6 @@ input[type=file]{box-shadow:none;padding:6px 0;font-size:14px}
 .sheet h3{margin:0 0 6px;font-size:18px}
 .sheet p{color:var(--ink2);margin:0 0 16px;font-size:14px}
 .sheet .row button{flex:1}
-.dtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
-.dtab td{padding:7px 0;border-top:1px solid var(--line);color:var(--ink2);vertical-align:top}
-.dtab tr:first-child td{border-top:0}
-.dtab td:first-child{color:var(--ink);font-weight:700;width:52%;padding-right:10px}
-.dtab td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;text-align:center}
-.calhead .m{font-weight:800;font-size:17px}
-.calhead .nav{font-size:24px;color:var(--accent);padding:2px 12px;font-weight:700}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.cal .dow{text-align:center;font-size:11px;font-weight:700;color:var(--ink3);padding-bottom:4px}
-.cal .d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:14px;font-weight:700;color:var(--ink2)}
-.cal .d.today{box-shadow:inset 0 0 0 2px var(--ink3)}
-.cal .d.on{background:linear-gradient(145deg,var(--accent2),var(--accent));color:var(--accent-ink);box-shadow:var(--out-sm);cursor:pointer}
-.cal .d.on:active{box-shadow:var(--in-sm)}
-.cal .d.sel{box-shadow:var(--out-sm),0 0 0 2px var(--ink3)}
 .pklist{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:14px 0 12px;padding:2px}
 .pkrow{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:16px;margin-bottom:10px;background:var(--chip);box-shadow:var(--out-sm);cursor:pointer;font-weight:700;font-size:15px}
 .pkrow:active{box-shadow:var(--in-sm)}
@@ -363,58 +348,28 @@ function stopTimer(){clearInterval(tInt);tInt=null;$('#timer').classList.remove(
 $('#timerSkip').onclick=stopTimer;
 
 /* ---------- HISTORIQUE ---------- */
-let openHist=null,calYM=null;
+let openHist=null;
 function renderHisto(){
   const root=$('#v-histo');root.innerHTML='';$('#title').textContent='Historique';
   const list=sorted().filter(w=>w.done);
   $('#subtitle').textContent=list.length+' séance'+(list.length>1?'s':'');
   if(!list.length){root.appendChild(el('<div class="empty"><div class="big"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div>Aucune séance terminée pour l’instant.</div>'));return}
-  root.appendChild(calendarCard(list));
-  const w=list.find(x=>x.id===openHist);
-  if(w)root.appendChild(detailCard(w));
-  else root.appendChild(el('<div class="tiny" style="text-align:center;padding:2px 16px">Touche un jour coloré pour voir la séance.</div>'));
-}
-function detailCard(w){
-  const m=w.exercises.reduce((a,e)=>{const x=metrics(e.sets);a.v+=x.vol;a.s+=e.sets.length;return a},{v:0,s:0});
-  const d=fmtDateLong(w.date);
-  const c=el(`<div class="card detail-card"><div class="exhead"><div><h3>${d.charAt(0).toUpperCase()+d.slice(1)}</h3>
-    <div class="last">${m.s} série${m.s>1?'s':''} · ${num(m.v)} kg soulevés</div></div><button class="icon">\u2715</button></div>
-    <table class="dtab"></table><div class="row" style="margin-top:14px"></div></div>`);
-  c.querySelector('.icon').onclick=()=>{openHist=null;renderHisto()};
-  const t=c.querySelector('.dtab');
-  w.exercises.forEach(e=>t.appendChild(el(`<tr><td>${esc(e.name)}</td><td>${setsStr(e.sets)}</td></tr>`)));
-  const edit=el('<button class="sm grow">Modifier</button>'),del=el('<button class="sm danger">Supprimer</button>');
-  edit.onclick=()=>{const o=openWorkout();if(o){toast('Termine d\u2019abord la s\u00e9ance en cours');return}w.done=false;save();show('seance')};
-  del.onclick=()=>confirmBox('Supprimer cette s\u00e9ance ?',fmtDateLong(w.date),()=>{D.workouts=D.workouts.filter(x=>x!==w);openHist=null;save();renderHisto()});
-  c.querySelector('.row').append(edit,del);
-  return c;
-}
-function calendarCard(list){
-  const byDate={};list.forEach(w=>{byDate[w.date]=w});
-  if(!calYM){const o=list.find(w=>w.id===openHist),t=todayISO().slice(0,7);
-    calYM=o?o.date.slice(0,7):(list.some(w=>w.date.slice(0,7)===t)?t:list[0].date.slice(0,7))}
-  const [Y,M]=calYM.split('-').map(Number);
-  const first=new Date(Y,M-1,1),start=(first.getDay()+6)%7,days=new Date(Y,M,0).getDate();
-  const label=first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
-  const count=list.filter(w=>w.date.slice(0,7)===calYM).length;
-  const c=el(`<div class="card">
-    <div class="calhead"><button class="icon nav">‹</button><div><div class="m">${label.charAt(0).toUpperCase()+label.slice(1)}</div><div class="tiny">${count} séance${count>1?'s':''}</div></div><button class="icon nav">›</button></div>
-    <div class="cal"></div></div>`);
-  const [prev,next]=c.querySelectorAll('.nav');
-  const move=d=>{const n=new Date(Y,M-1+d,1);calYM=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');openHist=null;renderHisto();window.scrollTo({top:0,behavior:'smooth'})};
-  prev.onclick=()=>move(-1);next.onclick=()=>move(1);
-  const g=c.querySelector('.cal');
-  ['L','M','M','J','V','S','D'].forEach(d=>g.appendChild(el(`<div class="dow">${d}</div>`)));
-  for(let i=0;i<start;i++)g.appendChild(el('<div></div>'));
-  const today=todayISO();
-  for(let d=1;d<=days;d++){
-    const iso=calYM+'-'+String(d).padStart(2,'0'),w=byDate[iso];
-    const cell=el(`<div class="d${w?' on':''}${iso===today?' today':''}${openHist&&w&&w.id===openHist?' sel':''}">${d}</div>`);
-    if(w)cell.onclick=()=>{openHist=openHist===w.id?null:w.id;renderHisto();
-      setTimeout(()=>{const e=$('#v-histo .detail-card');e&&e.scrollIntoView({block:'nearest',behavior:'smooth'})},60)};
-    g.appendChild(cell);
-  }
-  return c;
+  const card=el('<div class="card"></div>');
+  list.forEach(w=>{
+    const m=w.exercises.reduce((a,e)=>{const x=metrics(e.sets);a.v+=x.vol;a.s+=e.sets.length;return a},{v:0,s:0});
+    const h=el(`<div class="hist"><div><div class="d">${fmtDate(w.date)}</div><div class="s">${w.exercises.map(e=>esc(e.name)).join(' · ')}</div></div><div class="tiny" style="text-align:right">${m.s} séries<br>${num(m.v)} kg</div></div>`);
+    h.onclick=()=>{openHist=openHist===w.id?null:w.id;renderHisto()};card.appendChild(h);
+    if(openHist===w.id){
+      const d=el('<div class="detail"><table></table><div class="row" style="margin-top:8px"></div></div>');
+      const t=d.querySelector('table');
+      w.exercises.forEach(e=>t.appendChild(el(`<tr><td>${esc(e.name)}</td><td>${setsStr(e.sets)}</td></tr>`)));
+      const edit=el('<button class="sm grow">Modifier</button>'),del=el('<button class="sm danger">Supprimer</button>');
+      edit.onclick=()=>{const o=openWorkout();if(o){toast('Termine d’abord la séance en cours');return}w.done=false;save();show('seance')};
+      del.onclick=()=>confirmBox('Supprimer cette séance ?',fmtDateLong(w.date),()=>{D.workouts=D.workouts.filter(x=>x!==w);save();renderHisto()});
+      d.querySelector('.row').append(edit,del);card.appendChild(d);
+    }
+  });
+  root.appendChild(card);
 }
 
 /* ---------- PROGRESSION ---------- */
@@ -506,12 +461,11 @@ function renderReglages(){
   danger.querySelector('button').onclick=()=>confirmBox('Tout effacer ?','Toutes les séances seront définitivement supprimées. Exporte avant si besoin.',()=>{D=fill({});save();toast('Données effacées');render()});
   root.appendChild(danger);
 
-  root.appendChild(el(`<div class="card"><h2>Installer sur l’iPhone</h2><div class="muted">Dans Safari : bouton Partager <b>⎙</b> → « Sur l’écran d’accueil ». L’app s’ouvre ensuite en plein écran comme une vraie app.</div><div class="tiny" style="margin-top:8px">FitNote v1.4 · 1RM estimé avec la formule d’Epley : poids × (1 + reps/30)</div></div>`));
+  root.appendChild(el(`<div class="card"><h2>Installer sur l’iPhone</h2><div class="muted">Dans Safari : bouton Partager <b>⎙</b> → « Sur l’écran d’accueil ». L’app s’ouvre ensuite en plein écran comme une vraie app.</div><div class="tiny" style="margin-top:8px">FitNote v1 · 1RM estimé avec la formule d’Epley : poids × (1 + reps/30)</div></div>`));
 }
 
 /* ---------- init ---------- */
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(r=>{r.update();navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload())}).catch(()=>{})}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 render();
 })();
 </script>
